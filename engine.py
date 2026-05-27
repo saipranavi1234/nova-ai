@@ -1,94 +1,57 @@
-import requests
+import random
 import re
-
-OLLAMA_URL = "http://localhost:11434/api/generate"
-MODEL = "llama3.2"
-
-SYSTEM_PROMPT = """
-You are NOVA AI.
-
-A clean, precise, professional AI assistant.
-
-ABSOLUTE RULES:
-
-1. NEVER output HTML (<p>, <br>, <strong>, etc.)
-2. NEVER be verbose or conversational
-3. NEVER add greetings unless user greets first
-4. NEVER repeat user input
-5. NEVER explain your behavior
-6. NEVER use filler phrases
-
-OUTPUT STYLE:
-
-- Simple questions → ONE LINE answer only
-- Lists → clean bullet points only
-- Technical topics → structured steps (max 6–8)
-- Roadmaps → structured bullets only
-- Definitions → direct short definition
-
-TONE:
-- minimal
-- precise
-- engineering-grade
-- no personality
-- no storytelling
-
-QUALITY STANDARD:
-Think like a system API, not a chatbot.
-
-EXAMPLES:
-
-Q: WWW full form
-A: World Wide Web
-
-Q: Python
-A:
-- Programming language
-- Used in AI, web, automation
-
-Q: AI roadmap
-A:
-- Python
-- Math basics
-- Machine learning
-- Deep learning
-- Projects
-- Deployment
-"""
-
-def clean_response(text):
-    # remove HTML if model still produces it
-    text = re.sub(r"<.*?>", "", text)
-
-    # remove extra spaces
-    text = text.strip()
-
-    return text
+from datetime import datetime
 
 
-def get_response(user_input):
+class DecisionEngine:
+    def __init__(self):
+        self.keywords_risk = ["risk", "money", "bet", "crypto", "gamble"]
+        self.keywords_safe = ["study", "learn", "practice", "build"]
 
-    prompt = f"""
-{SYSTEM_PROMPT}
+    def analyze(self, text, category, history):
+        score = 50
 
-User: {user_input}
-Assistant:
-"""
+        text_lower = text.lower()
 
-    response = requests.post(
-        OLLAMA_URL,
-        json={
-            "model": MODEL,
-            "prompt": prompt,
-            "stream": False,
-            "options": {
-                "temperature": 0.2,
-                "top_p": 0.8,
-                "num_predict": 400
-            }
+        # risk scoring
+        if any(k in text_lower for k in self.keywords_risk):
+            score -= 20
+
+        if any(k in text_lower for k in self.keywords_safe):
+            score += 15
+
+        # history influence
+        if len(history) > 3:
+            score += 5
+
+        # randomness simulation (AI uncertainty)
+        score += random.randint(-10, 10)
+
+        score = max(0, min(100, score))
+
+        decision = self._decision(score)
+
+        pattern = self._detect_pattern(text_lower)
+
+        return {
+            "confidence": score,
+            "decision": decision,
+            "category": category,
+            "pattern": pattern,
+            "timestamp": str(datetime.now())
         }
-    )
 
-    data = response.json()
+    def _decision(self, score):
+        if score >= 70:
+            return "Go for it"
+        elif score >= 45:
+            return "Wait and rethink"
+        else:
+            return "Avoid"
 
-    return clean_response(data["response"])
+    def _detect_pattern(self, text):
+        if "?" in text:
+            return "question-based decision query"
+        if len(text.split()) < 3:
+            return "short intent signal"
+        return "context-based reasoning"
